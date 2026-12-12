@@ -1,0 +1,117 @@
+# segmentation-audit
+
+[![Tests](https://github.com/shengmaoque-commits/segmentation-audit/actions/workflows/tests.yml/badge.svg)](https://github.com/shengmaoque-commits/segmentation-audit/actions/workflows/tests.yml)
+
+Keep the numbers you need to explain a semantic segmentation evaluation:
+per-image confusion matrices and metrics, a pooled dataset summary, and the
+protocol that produced them. Runs on CPU with NumPy and Pillow. No model,
+training framework, or GPU required.
+
+Useful for checking segmentation downstream of infrared/visible image fusion,
+super-resolution pipelines, or any model that exports integer label masks.
+
+## Quick start
+
+Install from the repository (not published on PyPI):
+
+```bash
+git clone https://github.com/shengmaoque-commits/segmentation-audit.git
+cd segmentation-audit
+python -m pip install .
+python examples/synthetic_demo.py demo-report
+```
+
+The synthetic example produces **mIoU 0.4, foreground mIoU 0.8, PA 0.8**.
+Its temporary masks are removed automatically. The numerical report remains.
+
+Evaluate your own masks:
+
+```bash
+segmentation-audit --pred predictions --gt ground_truth --num-classes 9 --out reports/run-001
+```
+
+For nine classes, `miou` is the configured nine-class mean (mIoU9), subject to
+the absent-class rule below. `foreground_miou` excludes background class 0 by
+default. All values are fractions, not percentages.
+
+## Output files
+
+| File | Contents |
+| --- | --- |
+| `per_image.jsonl` | Each image's full confusion matrix, class unions, class IoUs, mIoU, foreground mIoU, pixel accuracy, and valid pixel count |
+| `per_image.csv` | Scalar metrics and one IoU column per class; undefined values are empty cells |
+| `summary.json` | Dataset metrics calculated from the **sum of all confusion matrices** |
+| `protocol.json` | Class count, background, ignore labels, absent-class convention, pairing and aggregation rules, tool version |
+| `manifest.json` | Relative input filenames and SHA-256 hashes of the exact bytes decoded for evaluation |
+
+The hashes record provenance; they do **not** replace per-image metrics or
+make deleted masks recoverable. The tool never deletes or modifies input
+masks. It creates no prediction images or visualization previews.
+
+## Input contract
+
+* Masks must store integer class IDs, from 0 through `num_classes - 1`.
+* Supported files: PNG, TIFF, and BMP. Multi-frame files are rejected.
+* Palette PNGs preserve their class indices. RGB color visualizations are
+  rejected; they must be explicitly mapped to class IDs upstream.
+* Files pair by recursive relative path without extension: `scene/a.png`
+  pairs with `scene/a.tif`. Missing pairs, extra predictions and duplicate
+  keys are errors. Files are never paired by directory-list order.
+* Prediction and target dimensions must match. No silent resize or crop.
+* Only ground-truth ignore labels remove pixels. An invalid prediction on a
+  valid target pixel is an error, not an ignored pixel.
+* Use a new output directory for every run. Existing reports are not overwritten.
+  Input validation completes before report creation, and outputs are staged
+  before the report directory is published.
+
+## Metric conventions
+
+Confusion matrix rows are ground truth; columns are predictions. For class
+`c`, `IoU = TP / (target_count + prediction_count - TP)`. Pixel accuracy is
+the total diagonal divided by the total valid pixel count.
+
+Classes with zero union have an undefined IoU, represented as JSON `null`.
+With the default `--absent exclude`, undefined classes are excluded from each
+mean; if no classes qualify, the mean is `null`. With `--absent zero`, those
+classes contribute zero to the mean, but their individual IoU remains `null`.
+Pixel accuracy is `null` when there are no valid pixels. A background-only
+image therefore has undefined foreground mIoU under `exclude`.
+
+Foreground mIoU excludes the background **class from the mean**, not background
+pixels from the confusion matrix. Foreground false positives on background
+pixels still count. The same conventions apply to per-image and pooled metrics.
+
+Dataset mIoU is **not** the mean of image-level mIoUs. In the synthetic example,
+the image-level mean is 0.5, while the pooled result is 0.4.
+
+Options:
+
+```bash
+# Include absent classes as zeros when calculating means.
+segmentation-audit --pred pred --gt gt --num-classes 9 --absent zero --out report-zero
+
+# Choose a background label and multiple ground-truth ignore labels.
+segmentation-audit --pred pred --gt gt --num-classes 9 --background 0 --ignore-index 255 --ignore-index 254 --out report-custom
+
+# No ignored labels (for example, if 255 is a legitimate class ID).
+segmentation-audit --pred pred --gt gt --num-classes 256 --no-ignore --out report-256
+```
+
+## Development and scope
+
+```bash
+python -m pip install -e .
+python -m unittest discover -s tests -v
+```
+
+Tests include hand-calculated matrices, empty/ignored images, pooled versus
+image-averaged results, input pairing, palette IDs, and invalid inputs. CI runs
+on Windows and Linux with Python 3.9 and 3.12.
+
+This initial release evaluates hard-label semantic segmentation only: no
+instance segmentation, detection AP, probabilistic calibration, class remapping,
+or model inference. Input masks must already be spatially aligned. Reports
+contain relative filenames, so review them before sharing private dataset names.
+
+Contributions with a minimal reproduction, explicit metric convention, and a
+regression test are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
