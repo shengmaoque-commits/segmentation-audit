@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 from . import __version__
-from .metrics import confusion_matrix, summarize
+from .metrics import confusion_matrix, summarize, validate_class_names
 
 SUFFIXES = {".png", ".tif", ".tiff", ".bmp"}
 
@@ -44,7 +44,8 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
-def evaluate(pred_root, gt_root, output, num_classes, ignore_indices=(255,), background=0, absent="exclude"):
+def evaluate(pred_root, gt_root, output, num_classes, ignore_indices=(255,), background=0, absent="exclude", class_names=None):
+    validate_class_names(class_names, num_classes)
     pred_root, gt_root, output = map(lambda p: Path(p).resolve(), (pred_root, gt_root, output))
     if output.exists():
         raise ValueError("Output already exists; choose a new directory")
@@ -75,6 +76,7 @@ def evaluate(pred_root, gt_root, output, num_classes, ignore_indices=(255,), bac
         write_json(temporary / "summary.json", aggregate)
         write_json(temporary / "protocol.json", {
             "version": __version__, "num_classes": num_classes, "background": background,
+            "class_names": class_names,
             "ignore_indices": list(ignore_indices), "absent_class_mean": absent,
             "matrix_axes": "rows=ground_truth, columns=prediction",
             "pairing": "recursive relative path without extension; exact key sets required",
@@ -110,6 +112,7 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--num-classes", type=int, required=True)
     parser.add_argument("--background", type=int, default=0)
+    parser.add_argument("--class-names", type=Path, help="UTF-8 JSON array of names ordered by class ID")
     ignore = parser.add_mutually_exclusive_group()
     ignore.add_argument("--ignore-index", type=int, action="append", help="Repeatable; default: 255")
     ignore.add_argument("--no-ignore", action="store_true", help="Evaluate every ground-truth pixel")
@@ -118,9 +121,10 @@ def main(argv=None):
     if args.num_classes < 1:
         parser.error("--num-classes must be positive")
     try:
+        class_names = json.loads(args.class_names.read_text(encoding="utf-8-sig")) if args.class_names else None
         result = evaluate(args.pred, args.gt, args.out, args.num_classes,
                           () if args.no_ignore else ((255,) if args.ignore_index is None else tuple(args.ignore_index)),
-                          args.background, args.absent)
+                          args.background, args.absent, class_names)
     except (ValueError, OSError) as error:
         parser.exit(2, f"error: {error}\n")
     print(json.dumps(result, indent=2, allow_nan=False))

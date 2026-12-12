@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from .cli import write_json
-from .metrics import summarize
+from .metrics import summarize, validate_class_names
 
 import numpy as np
 
@@ -17,6 +17,7 @@ PROTOCOL_KEYS = ('num_classes', 'background', 'ignore_indices', 'absent_class_me
 
 def load_report(root):
     protocol = json.loads((root / 'protocol.json').read_text(encoding='utf-8'))
+    validate_class_names(protocol.get('class_names'), protocol['num_classes'])
     summary = json.loads((root / 'summary.json').read_text(encoding='utf-8'))
     rows = {}
     for line in (root / 'per_image.jsonl').read_text(encoding='utf-8').splitlines():
@@ -52,6 +53,8 @@ def compare(baseline, candidate, output):
     cp, cs, cr, ct = load_report(candidate)
     if any(bp[key] != cp[key] for key in PROTOCOL_KEYS):
         raise ValueError('Evaluation protocols differ')
+    if bp.get('class_names') is not None and cp.get('class_names') is not None and bp['class_names'] != cp['class_names']:
+        raise ValueError('Class names or their ID ordering differ')
     if br.keys() != cr.keys() or bt != ct:
         raise ValueError('Reports must cover identical image keys and ground-truth hashes')
 
@@ -66,16 +69,36 @@ def compare(baseline, candidate, output):
         for name in FIELDS:
             row.update({f'baseline_{name}': br[key][name], f'candidate_{name}': cr[key][name],
                         f'delta_{name}': delta(br[key][name], cr[key][name])})
+        for class_id in range(bp['num_classes']):
+            row[f'delta_iou_{class_id}'] = delta(br[key]['class_iou'][class_id], cr[key]['class_iou'][class_id])
         rows.append(row)
+    names = bp.get('class_names') or cp.get('class_names') or [str(i) for i in range(bp['num_classes'])]
+    classes = []
+    for class_id, name in enumerate(names):
+        row = {'class_id': class_id, 'class_name': name}
+        for prefix, summary in [('baseline', bs), ('candidate', cs)]:
+            matrix = np.asarray(summary['confusion_matrix'])
+            tp = int(matrix[class_id, class_id])
+            row.update({f'{prefix}_tp': tp, f'{prefix}_fp': int(matrix[:, class_id].sum()) - tp,
+                        f'{prefix}_fn': int(matrix[class_id].sum()) - tp,
+                        f'{prefix}_iou': summary['class_iou'][class_id]})
+        row['delta_iou'] = delta(row['baseline_iou'], row['candidate_iou'])
+        classes.append(row)
     result = {'num_images': len(rows), 'delta_direction': 'candidate minus baseline',
               'units': 'fractions, not percentage points',
               'dataset_delta': {name: delta(bs[name], cs[name]) for name in FIELDS},
               'baseline': bs, 'candidate': cs,
+              'class_comparison': classes,
+              'class_names_available': {'baseline': bp.get('class_names') is not None, 'candidate': cp.get('class_names') is not None},
               'baseline_version': bp['version'], 'candidate_version': cp['version']}
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix='.segmentation-compare-', dir=output.parent))
     try:
         write_json(temporary / 'comparison.json', result)
+        with (temporary / 'per_class_delta.csv').open('w', encoding='utf-8', newline='') as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(classes[0]))
+            writer.writeheader()
+            writer.writerows(classes)
         with (temporary / 'per_image_delta.csv').open('w', encoding='utf-8', newline='') as stream:
             writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
             writer.writeheader()

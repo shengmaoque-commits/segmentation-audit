@@ -1,5 +1,7 @@
 # segmentation-audit
 
+[中文说明](README.zh-CN.md)
+
 [![Tests](https://github.com/shengmaoque-commits/segmentation-audit/actions/workflows/tests.yml/badge.svg)](https://github.com/shengmaoque-commits/segmentation-audit/actions/workflows/tests.yml)
 
 Keep the numbers you need to explain a semantic segmentation evaluation:
@@ -65,6 +67,20 @@ mIoU, foreground mIoU and PA. `comparison.json` contains dataset-level differenc
 computed from the pooled summaries, not averaged per-image differences. Deltas
 are candidate minus baseline, in fractional units. Undefined comparisons stay
 `null` in JSON and empty in CSV; they are not treated as zero improvements.
+
+`per_class_delta.csv` gives pooled TP, FP, FN and IoU for each class in both
+reports, plus the IoU difference. Per-image CSV also includes `delta_iou_ID`.
+
+### Class names
+
+Optionally pass `--class-names classes.json` to the evaluation command. The file
+is a UTF-8 JSON array with one unique nonempty name per class ID, in ID order;
+for a two-class dataset, for example: `["background", "foreground"]`.
+Names are saved in the protocol and used in class comparisons. If both reports
+have names, their order must match. Older reports without names remain supported;
+when only one side has names, those names are display labels, and
+`class_names_available` records the missing metadata. This does not verify that
+the unnamed report used the same class semantics.
 
 ## Input contract
 

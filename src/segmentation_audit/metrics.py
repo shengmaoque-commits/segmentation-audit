@@ -2,6 +2,14 @@
 import numpy as np
 
 
+def validate_class_names(class_names, num_classes):
+    if class_names is not None:
+        if (not isinstance(class_names, list) or len(class_names) != num_classes
+                or any(not isinstance(name, str) or not name.strip() for name in class_names)
+                or len(set(class_names)) != len(class_names)):
+            raise ValueError("class_names must be a list of unique nonempty strings, one per class ID")
+
+
 def confusion_matrix(target, prediction, num_classes, ignore_indices=(255,)):
     if not isinstance(num_classes, int) or num_classes < 1:
         raise ValueError("num_classes must be a positive integer")

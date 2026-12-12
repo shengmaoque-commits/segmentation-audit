@@ -32,6 +32,34 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(result['dataset_delta']['miou'], 0.75)
         self.assertEqual(result['dataset_delta']['pixel_accuracy'], 0.5)
         self.assertTrue((self.root / 'comparison/per_image_delta.csv').is_file())
+        self.assertTrue((self.root / 'comparison/per_class_delta.csv').is_file())
+        self.assertEqual(result['class_comparison'][0]['baseline_fp'], 1)
+        self.assertEqual(result['class_comparison'][0]['candidate_fp'], 0)
+        self.assertEqual(result['class_comparison'][1]['delta_iou'], 1.0)
+
+    def test_named_and_legacy_reports(self):
+        path = self.baseline / 'protocol.json'
+        data = json.loads(path.read_text())
+        data.pop('class_names', None)
+        path.write_text(json.dumps(data))
+        self.change_json('protocol.json', lambda data: data.update(class_names=['背景', '行人']))
+        result = compare(self.baseline, self.candidate, self.root / 'named')
+        self.assertEqual(result['class_comparison'][1]['class_name'], '行人')
+        self.assertEqual(result['class_names_available'], {'baseline': False, 'candidate': True})
+
+    def test_rejects_reordered_names(self):
+        path = self.baseline / 'protocol.json'
+        data = json.loads(path.read_text())
+        data['class_names'] = ['background', 'person']
+        path.write_text(json.dumps(data))
+        self.change_json('protocol.json', lambda data: data.update(class_names=['person', 'background']))
+        with self.assertRaisesRegex(ValueError, 'ID ordering'):
+            compare(self.baseline, self.candidate, self.root / 'out')
+
+    def test_rejects_invalid_names_in_report(self):
+        self.change_json('protocol.json', lambda data: data.update(class_names=['only-one']))
+        with self.assertRaisesRegex(ValueError, 'class_names'):
+            compare(self.baseline, self.candidate, self.root / 'out')
 
     def change_json(self, filename, edit):
         path = self.candidate / filename

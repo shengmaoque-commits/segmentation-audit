@@ -8,10 +8,16 @@ import numpy as np
 from PIL import Image
 
 from segmentation_audit.cli import evaluate, read_mask
-from segmentation_audit.metrics import confusion_matrix, summarize
+from segmentation_audit.metrics import confusion_matrix, summarize, validate_class_names
 
 
 class MetricsTest(unittest.TestCase):
+    def test_class_name_validation(self):
+        for names in (['a'], ['a', 'a'], ['', 'b'], [1, 'b'], 'ab'):
+            with self.subTest(names=names), self.assertRaises(ValueError):
+                validate_class_names(names, 2)
+        validate_class_names(['背景', '行人'], 2)
+        validate_class_names(None, 2)
     def test_hand_computed_matrix(self):
         gt = np.array([[0, 1, 1], [2, 2, 255]])
         pred = np.array([[0, 1, 2], [1, 2, 999]])
@@ -49,6 +55,13 @@ class MetricsTest(unittest.TestCase):
 
 
 class DirectoryTest(unittest.TestCase):
+    def test_class_names_are_saved(self):
+        for root in (self.gt, self.pred):
+            self.save(root, 'a.png', [[0, 1]])
+        out = self.root / 'named-report'
+        evaluate(self.pred, self.gt, out, 2, class_names=['背景', '行人'])
+        protocol = json.loads((out / 'protocol.json').read_text())
+        self.assertEqual(protocol['class_names'], ['背景', '行人'])
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
