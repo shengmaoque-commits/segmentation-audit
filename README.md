@@ -155,6 +155,8 @@ python examples/verify_sklearn.py --out reference-results/sklearn.json
 ```
 
 scikit-learn is only needed for this verification, not normal evaluation.
+The first [120-case numerical verification record](validation/README.md) is
+also committed with source provenance, so it survives artifact expiration.
 
 This initial release evaluates hard-label semantic segmentation only: no
 instance segmentation, detection AP, probabilistic calibration, class remapping,

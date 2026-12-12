@@ -1,0 +1,9 @@
+{
+  "source_commit": "0af54fb44ce1bcf59cf458a5d7a800bf7117fcee",
+  "workflow_url": "https://github.com/shengmaoque-commits/segmentation-audit/actions/runs/48948811895",
+  "artifact_id": 16605579319,
+  "artifact_zip_sha256": "7d27e73f2b533aaaf582ac8e6c354453fe1bc13b4365f4bdec236c8d687002d1",
+  "results_sha256": "509d60d1b563a33792d014fa63c8d90ae51709d402a9354b80eb6d6c1f918065",
+  "num_cases": 120,
+  "all_passed": true
+}

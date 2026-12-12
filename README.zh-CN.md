@@ -91,3 +91,5 @@ CI 还会使用 scikit-learn 独立核对混淆矩阵、各类及平均 IoU、�
 python -m pip install scikit-learn==1.6.1
 python examples/verify_sklearn.py --out reference-results/sklearn.json
 ```
+
+首次通过的 [120 个用例数值与来源记录](validation/README.md) 也已保存到仓库，不依赖 Actions 临时产物的有效期。
