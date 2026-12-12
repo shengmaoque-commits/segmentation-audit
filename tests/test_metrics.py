@@ -55,6 +55,18 @@ class MetricsTest(unittest.TestCase):
 
 
 class DirectoryTest(unittest.TestCase):
+    def test_one_bit_binary_masks(self):
+        for root in (self.gt, self.pred):
+            image = Image.new('1', (3, 1))
+            image.putdata([0, 1, 1])
+            image.save(root / 'binary.png')
+        decoded = read_mask(self.gt / 'binary.png')
+        self.assertEqual(decoded.dtype, np.uint8)
+        np.testing.assert_array_equal(decoded, [[0, 1, 1]])
+        result = evaluate(self.pred, self.gt, self.root / 'binary-report', 2)
+        self.assertEqual(result['confusion_matrix'], [[1, 0], [0, 2]])
+        self.assertEqual(result['miou'], 1.0)
+
     def test_class_names_are_saved(self):
         for root in (self.gt, self.pred):
             self.save(root, 'a.png', [[0, 1]])

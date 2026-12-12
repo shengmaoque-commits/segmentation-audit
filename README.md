@@ -85,6 +85,7 @@ the unnamed report used the same class semantics.
 ## Input contract
 
 * Masks must store integer class IDs, from 0 through `num_classes - 1`.
+  One-bit binary masks are supported and decoded as class IDs 0 and 1.
 * Supported files: PNG, TIFF, and BMP. Multi-frame files are rejected.
 * Palette PNGs preserve their class indices. RGB color visualizations are
   rejected; they must be explicitly mapped to class IDs upstream.

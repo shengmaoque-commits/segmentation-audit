@@ -27,6 +27,8 @@ segmentation-audit --pred predictions --gt ground_truth --num-classes 9 --out re
 
 ## 类别名称
 
+支持 1-bit 二值掩码，按类别 ID 0 和 1 读取，无需转换成 RGB 图。
+
 可以添加 `--class-names classes.json`。文件使用 UTF-8 编码，内容是按类别 ID 从 0 开始排列的 JSON 字符串数组，数量必须与 `--num-classes` 一致，名称非空且不重复。
 
 例如二类数据集的文件内容为：

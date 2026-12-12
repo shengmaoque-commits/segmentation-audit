@@ -37,6 +37,9 @@ def read_mask(path, content=None):
         data = np.array(image)
     if data.ndim != 2:
         raise ValueError(f"Expected class IDs, not an RGB color visualization: {path}")
+    # Pillow decodes 1-bit (mode "1") masks as bool; their label IDs are 0/1.
+    if data.dtype == np.bool_:
+        data = data.astype(np.uint8)
     return data
 
 
