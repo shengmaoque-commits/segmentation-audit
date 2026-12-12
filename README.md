@@ -48,6 +48,24 @@ The hashes record provenance; they do **not** replace per-image metrics or
 make deleted masks recoverable. The tool never deletes or modifies input
 masks. It creates no prediction images or visualization previews.
 
+## Compare two saved reports
+
+```bash
+segmentation-audit-compare --baseline reports/baseline --candidate reports/new-model --out comparisons/new-vs-baseline
+```
+
+This uses only the saved reports; prediction masks need not still exist. It
+checks per-image metrics against their confusion matrices, checks each dataset
+summary against pooled counts, and requires matching protocols, image keys,
+ground-truth hashes and valid pixel counts. This is a consistency check, not
+proof against deliberately modified reports or proof that inputs were aligned.
+
+`per_image_delta.csv` contains baseline, candidate and difference columns for
+mIoU, foreground mIoU and PA. `comparison.json` contains dataset-level differences
+computed from the pooled summaries, not averaged per-image differences. Deltas
+are candidate minus baseline, in fractional units. Undefined comparisons stay
+`null` in JSON and empty in CSV; they are not treated as zero improvements.
+
 ## Input contract
 
 * Masks must store integer class IDs, from 0 through `num_classes - 1`.
