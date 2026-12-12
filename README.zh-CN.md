@@ -82,3 +82,12 @@ python -m unittest discover -s tests -v
 ```
 
 欢迎附带最小复现、明确指标口径和回归测试的贡献，参见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+CI 还会使用 scikit-learn 独立核对混淆矩阵、各类及平均 IoU、前景 mIoU 和 PA，覆盖固定随机种子下的 1、2、9 类、缺失类别、忽略像素及不同背景 ID。每个用例的数值和依赖版本保存在 Actions 的 `sklearn-reference-results` 产物中。这是指标实现核验，不代表真实数据集上的模型效果。
+
+本地复现（scikit-learn 仅为核验依赖，正常评估无需安装）：
+
+```sh
+python -m pip install scikit-learn==1.6.1
+python examples/verify_sklearn.py --out reference-results/sklearn.json
+```

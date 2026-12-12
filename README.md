@@ -142,6 +142,20 @@ Tests include hand-calculated matrices, empty/ignored images, pooled versus
 image-averaged results, input pairing, palette IDs, and invalid inputs. CI runs
 on Windows and Linux with Python 3.9 and 3.12.
 
+An additional CI job cross-checks confusion matrices, per-class and mean IoU,
+foreground mIoU, and PA against scikit-learn on synthetic masks (1, 2 and 9
+classes, fixed seeds, absent classes, ignored pixels, and alternate background
+IDs). It uploads every case's numerical results and dependency versions as the
+`sklearn-reference-results` Actions artifact. This checks metric calculations;
+it is not a real-dataset model benchmark. To reproduce:
+
+```sh
+python -m pip install scikit-learn==1.6.1
+python examples/verify_sklearn.py --out reference-results/sklearn.json
+```
+
+scikit-learn is only needed for this verification, not normal evaluation.
+
 This initial release evaluates hard-label semantic segmentation only: no
 instance segmentation, detection AP, probabilistic calibration, class remapping,
 or model inference. Input masks must already be spatially aligned. Reports
