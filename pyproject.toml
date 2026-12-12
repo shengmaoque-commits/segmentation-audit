@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "segmentation-audit"
-version = "0.3.0"
+version = "0.3.1"
 description = "Auditable per-image and pooled semantic segmentation metrics"
 readme = "README.md"
 requires-python = ">=3.9"

@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 from . import __version__
-from .metrics import confusion_matrix, summarize, validate_class_names
+from .metrics import confusion_matrix, normalize_ignore_indices, summarize, validate_class_names
 
 SUFFIXES = {".png", ".tif", ".tiff", ".bmp"}
 
@@ -49,6 +49,7 @@ def write_json(path, data):
 
 def evaluate(pred_root, gt_root, output, num_classes, ignore_indices=(255,), background=0, absent="exclude", class_names=None):
     validate_class_names(class_names, num_classes)
+    ignore_indices = normalize_ignore_indices(ignore_indices)
     pred_root, gt_root, output = map(lambda p: Path(p).resolve(), (pred_root, gt_root, output))
     if output.exists():
         raise ValueError("Output already exists; choose a new directory")

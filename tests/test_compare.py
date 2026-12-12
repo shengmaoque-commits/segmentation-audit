@@ -77,6 +77,31 @@ class CompareTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'protocols differ'):
             compare(self.baseline, self.candidate, self.root / 'out')
 
+    def test_legacy_ignore_lists_match_by_label(self):
+        path = self.baseline / 'protocol.json'
+        protocol = json.loads(path.read_text())
+        protocol['ignore_indices'] = [255, 254, 255]
+        path.write_text(json.dumps(protocol))
+        self.change_json('protocol.json', lambda data: data.update(ignore_indices=[254, 255]))
+        result = compare(self.baseline, self.candidate, self.root / 'out')
+        self.assertEqual(result['dataset_delta']['pixel_accuracy'], 0.5)
+
+    def test_rejects_misfiled_manifest_with_swapped_targets(self):
+        gt, pred = self.root / 'gt', self.root / 'pred'
+        reports = []
+        # The two reports have the same valid pixel counts and pooled target counts.
+        for index, labels in enumerate(((0, 1), (1, 0))):
+            for name, label in zip(('a.png', 'b.png'), labels):
+                Image.new('L', (1, 1), label).save(gt / name)
+                Image.new('L', (1, 1), 0).save(pred / name)
+            report = self.root / f'report-{index}'
+            evaluate(pred, gt, report, 2)
+            reports.append(report)
+        (reports[1] / 'manifest.json').write_bytes((reports[0] / 'manifest.json').read_bytes())
+        with self.assertRaisesRegex(ValueError, 'Ground-truth class counts differ: a'):
+            compare(*reports, self.root / 'out')
+        self.assertFalse((self.root / 'out').exists())
+
     def test_rejects_inconsistent_summary(self):
         self.change_json('summary.json', lambda data: data.update(miou=0.123))
         with self.assertRaisesRegex(ValueError, 'Summary does not match'):

@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from .cli import write_json
-from .metrics import summarize, validate_class_names
+from .metrics import normalize_ignore_indices, summarize, validate_class_names
 
 import numpy as np
 
@@ -17,6 +17,7 @@ PROTOCOL_KEYS = ('num_classes', 'background', 'ignore_indices', 'absent_class_me
 
 def load_report(root):
     protocol = json.loads((root / 'protocol.json').read_text(encoding='utf-8'))
+    protocol['ignore_indices'] = list(normalize_ignore_indices(protocol['ignore_indices']))
     validate_class_names(protocol.get('class_names'), protocol['num_classes'])
     summary = json.loads((root / 'summary.json').read_text(encoding='utf-8'))
     rows = {}
@@ -65,6 +66,10 @@ def compare(baseline, candidate, output):
     for key in sorted(br):
         if br[key]['valid_pixels'] != cr[key]['valid_pixels']:
             raise ValueError(f'Valid pixel count differs: {key}')
+        baseline_counts = [sum(row) for row in br[key]['confusion_matrix']]
+        candidate_counts = [sum(row) for row in cr[key]['confusion_matrix']]
+        if baseline_counts != candidate_counts:
+            raise ValueError(f'Ground-truth class counts differ: {key}')
         row = {'image': key, 'valid_pixels': br[key]['valid_pixels']}
         for name in FIELDS:
             row.update({f'baseline_{name}': br[key][name], f'candidate_{name}': cr[key][name],

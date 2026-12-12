@@ -59,7 +59,9 @@ segmentation-audit-compare --baseline reports/baseline --candidate reports/new-m
 This uses only the saved reports; prediction masks need not still exist. It
 checks per-image metrics against their confusion matrices, checks each dataset
 summary against pooled counts, and requires matching protocols, image keys,
-ground-truth hashes and valid pixel counts. This is a consistency check, not
+ground-truth hashes, and valid pixel counts for each ground-truth class in each
+image. Ignore labels are compared as sets, including in older reports with
+repeated labels or a different order. This is a consistency check, not
 proof against deliberately modified reports or proof that inputs were aligned.
 
 `per_image_delta.csv` contains baseline, candidate and difference columns for
@@ -95,6 +97,9 @@ the unnamed report used the same class semantics.
 * Prediction and target dimensions must match. No silent resize or crop.
 * Only ground-truth ignore labels remove pixels. An invalid prediction on a
   valid target pixel is an error, not an ignored pixel.
+  Python callers using a one-shot iterator for `evaluate(..., ignore_indices=...)`
+  before v0.3.1 should check those reports: later images could include ignored
+  pixels and the saved ignore list could be empty. The CLI passed a tuple.
 * Use a new output directory for every run. Existing reports are not overwritten.
   Input validation completes before report creation, and outputs are staged
   before the report directory is published.

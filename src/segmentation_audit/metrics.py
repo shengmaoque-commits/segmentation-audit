@@ -1,5 +1,15 @@
 """Rows are ground truth and columns are predictions. Metrics are fractions."""
+from operator import index
+
 import numpy as np
+
+
+def normalize_ignore_indices(indices):
+    """Consume an iterable once and give equivalent ignore rules the same representation."""
+    try:
+        return tuple(sorted({index(label) for label in indices}))
+    except TypeError as error:
+        raise ValueError("ignore_indices must be an iterable of integer label IDs") from error
 
 
 def validate_class_names(class_names, num_classes):

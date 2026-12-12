@@ -106,6 +106,16 @@ class DirectoryTest(unittest.TestCase):
         self.assertEqual(json.loads((out / 'protocol.json').read_text())['num_classes'], 2)
         self.assertEqual(json.loads((out / 'summary.json').read_text()), result)
 
+    def test_ignore_generator_applies_to_every_image(self):
+        for name in ('a.png', 'b.png'):
+            self.save(self.gt, name, [[0, 1]])
+            self.save(self.pred, name, [[0, 0]])
+        out = self.root / 'report'
+        result = evaluate(self.pred, self.gt, out, 2, ignore_indices=iter([255, 1, 1]))
+        self.assertEqual(result['valid_pixels'], 2)
+        self.assertEqual(result['pixel_accuracy'], 1.0)
+        self.assertEqual(json.loads((out / 'protocol.json').read_text())['ignore_indices'], [1, 255])
+
     def test_mismatch_and_duplicate_stems_fail(self):
         self.save(self.pred, 'a.png', [[0]])
         self.save(self.gt, 'b.png', [[0]])
